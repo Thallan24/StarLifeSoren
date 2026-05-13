@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOREN — Life Sim</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#09090e; --bg2:#111117; --bg3:#17171f; --bg4:#1f1f28;
+  --gold:#c9a84c; --gold2:#e8c97a; --gold-dim:rgba(201,168,76,0.1); --gold-border:rgba(201,168,76,0.28);
+  --purple:#7c5cbf; --purple2:#a07ee0; --purple-dim:rgba(124,92,191,0.13);
+  --blue:#4a7abf; --blue2:#7aaae8; --blue-dim:rgba(74,122,191,0.13);
+  --green:#4a9a6a; --green2:#7ac898; --green-dim:rgba(74,154,106,0.13);
+  --red:#c0544a; --red2:#e87a72; --red-dim:rgba(192,84,74,0.13);
+  --pink:#c04a64; --pink2:#e8789a; --pink-dim:rgba(192,74,100,0.13);
+  --text:#e8e4d8; --text2:#9e9a8e; --text3:#55524c;
+  --border:rgba(255,255,255,0.065);
+  --r:8px;
+  --font-d:'Bebas Neue',sans-serif;
+  --font-s:'Cormorant Garamond',serif;
+  --font-b:'DM Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);min-height:100vh;overflow-x:hidden;}
+
+/* ── INTRO ── */
+#intro{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+.i-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(201,168,76,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,0.03) 1px,transparent 1px);background-size:56px 56px;}
+.i-glow{position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,191,0.1) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation:glowPulse 5s ease-in-out infinite;}
+@keyframes glowPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.5}50%{transform:translate(-50%,-50%) scale(1.08);opacity:1}}
+.i-content{position:relative;text-align:center;animation:iReveal 1.2s ease forwards;opacity:0;}
+@keyframes iReveal{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:translateY(0)}}
+.i-eye{font-size:11px;letter-spacing:.35em;color:var(--gold);text-transform:uppercase;margin-bottom:20px;}
+.i-title{font-family:var(--font-d);font-size:clamp(72px,13vw,148px);line-height:.9;letter-spacing:.06em;}
+.i-title em{color:var(--gold);font-style:normal;}
+.i-sub{font-family:var(--font-s);font-style:italic;font-size:20px;color:var(--text2);margin:14px 0 36px;font-weight:300;}
+.i-sep{width:48px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 auto 28px;}
+.i-meta{display:flex;gap:36px;justify-content:center;margin-bottom:48px;}
+.i-m-label{font-size:10px;letter-spacing:.22em;color:var(--text3);text-transform:uppercase;margin-bottom:3px;}
+.i-m-val{font-family:var(--font-s);font-size:17px;color:var(--text);}
+.btn-start{padding:13px 52px;background:transparent;border:1px solid var(--gold);color:var(--gold);font-family:var(--font-d);font-size:17px;letter-spacing:.15em;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.btn-start::before{content:'';position:absolute;inset:0;background:var(--gold);transform:translateX(-100%);transition:transform .3s;z-index:-1;}
+.btn-start:hover{color:var(--bg);}
+.btn-start:hover::before{transform:translateX(0);}
+
+/* ── LAYOUT ── */
+#app{display:none;min-height:100vh;}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:216px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10;}
+.sb-brand{padding:24px 22px 20px;border-bottom:1px solid var(--border);}
+.sb-brand-name{font-family:var(--font-d);font-size:26px;letter-spacing:.1em;color:var(--gold);}
+.sb-brand-sub{font-size:10px;color:var(--text3);letter-spacing:.2em;text-transform:uppercase;margin-top:3px;}
+.sb-avatar{margin:16px 22px;display:flex;align-items:center;gap:10px;}
+.av-circle{width:38px;height:38px;border-radius:50%;background:var(--purple-dim);border:1px solid var(--purple);display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:17px;color:var(--purple2);flex-shrink:0;overflow:hidden;}
+.av-circle img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.av-name{font-size:13px;font-weight:500;}
+.av-role{font-size:11px;color:var(--text3);margin-top:1px;}
+.sb-nav{flex:1;padding:6px 0;overflow-y:auto;}
+.nav-sec{font-size:10px;letter-spacing:.22em;color:var(--text3);text-transform:uppercase;padding:14px 22px 5px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 22px;cursor:pointer;color:var(--text2);font-size:12.5px;transition:all .2s;border-left:2px solid transparent;user-select:none;}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.025);}
+.nav-item.active{color:var(--gold);border-left-color:var(--gold);background:var(--gold-dim);}
+.nav-ico{width:14px;height:14px;opacity:.6;flex-shrink:0;}
+.nav-item.active .nav-ico{opacity:1;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:10px;font-weight:600;}
+.sb-day{padding:14px 22px;border-top:1px solid var(--border);}
+.sd-label{font-size:10px;letter-spacing:.18em;color:var(--text3);text-transform:uppercase;margin-bottom:3px;}
+.sd-val{font-family:var(--font-d);font-size:20px;color:var(--gold);}
+.sd-date{font-size:11px;color:var(--text3);margin-top:1px;}
+
+.main{margin-left:216px;min-height:100vh;padding:28px 28px 60px;}
+.page{display:none;animation:pageIn .22s ease;}
+.page.active{display:block;}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:24px;}
+.ph-eye{font-size:10px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;margin-bottom:5px;}
+.ph-title{font-family:var(--font-d);font-size:32px;letter-spacing:.05em;line-height:1;}
+
+/* ── STATS BAR ── */
+.stats-row{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:20px;}
+.st-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 10px;position:relative;overflow:hidden;}
+.st-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--sc,var(--gold));opacity:.55;}
+.st-lbl{font-size:9px;letter-spacing:.18em;color:var(--text3);text-transform:uppercase;margin-bottom:5px;}
+.st-val{font-family:var(--font-d);font-size:22px;color:var(--text);line-height:1;margin-bottom:5px;}
+.st-bar{height:2px;background:rgba(255,255,255,0.05);border-radius:2px;overflow:hidden;}
+.st-fill{height:100%;background:var(--sc,var(--gold));border-radius:2px;transition:width .5s ease;}
+.st-ico{position:absolute;top:10px;right:8px;font-size:14px;opacity:.12;}
+
+/* ── DASHBOARD ── */
+.dash-grid{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start;}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.p-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.p-title{font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;font-weight:500;}
+.p-badge{font-size:10px;background:var(--gold-dim);color:var(--gold);border:1px solid var(--gold-border);padding:2px 7px;border-radius:20px;}
+
+/* ── ACTIONS ── */
+.actions-wrap{background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--r);overflow:hidden;margin-bottom:18px;}
+.act-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--gold-dim);}
+.act-title{font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;}
+.act-day{font-family:var(--font-d);font-size:14px;color:var(--gold2);letter-spacing:.1em;}
+.act-grid{display:grid;gap:0;}
+.act-btn{padding:15px 14px;cursor:pointer;border:none;background:transparent;border-right:1px solid var(--border);text-align:left;transition:background .18s;color:var(--text);}
+.act-btn:last-child{border-right:none;}
+.act-btn:hover{background:rgba(201,168,76,0.05);}
+.act-icon{font-size:18px;margin-bottom:6px;display:block;}
+.act-label{font-size:12.5px;font-weight:500;color:var(--text);margin-bottom:3px;display:block;}
+.act-desc{font-size:10.5px;color:var(--text3);line-height:1.4;display:block;}
+.act-fx{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap;}
+.fx{font-size:9.5px;padding:1px 5px;border-radius:3px;}
+.fx-p{background:var(--green-dim);color:var(--green2);border:1px solid rgba(74,154,106,.3);}
+.fx-n{background:var(--red-dim);color:var(--red2);border:1px solid rgba(192,84,74,.3);}
+.act-hl{background:var(--gold-dim) !important;}
+
+/* ── LOG ── */
+.log-body{padding:14px 16px;max-height:360px;overflow-y:auto;}
+.log-e{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);animation:logIn .28s ease;}
+@keyframes logIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.log-e:last-child{border-bottom:none;}
+.log-day{font-family:var(--font-d);font-size:12px;color:var(--text3);min-width:38px;line-height:1.7;}
+.log-txt{font-family:var(--font-s);font-size:14.5px;color:var(--text2);line-height:1.65;font-weight:300;}
+.log-txt strong{color:var(--text);font-weight:400;}
+.ltag{display:inline-block;font-size:9.5px;font-family:var(--font-b);padding:1px 5px;border-radius:3px;margin-left:5px;vertical-align:middle;}
+.ltag.music{background:var(--purple-dim);color:var(--purple2);border:1px solid rgba(124,92,191,.3);}
+.ltag.social{background:var(--blue-dim);color:var(--blue2);border:1px solid rgba(74,122,191,.3);}
+.ltag.perso{background:var(--green-dim);color:var(--green2);border:1px solid rgba(74,154,106,.3);}
+.ltag.starac{background:var(--gold-dim);color:var(--gold2);border:1px solid var(--gold-border);}
+.ltag.event{background:var(--pink-dim);color:var(--pink2);border:1px solid rgba(192,74,100,.3);}
+
+/* ── QUETES ── */
+.quetes-wrap{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;}
+.quete-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:12px;transition:border-color .2s;}
+.quete-card.active-q{border-color:var(--gold-border);}
+.quete-card.done-q{opacity:.5;border-color:var(--green);}
+.q-icon{font-size:20px;flex-shrink:0;}
+.q-body{flex:1;}
+.q-horizon{font-size:9px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;margin-bottom:3px;}
+.q-title{font-size:13px;font-weight:500;margin-bottom:5px;}
+.q-prog-bg{height:2px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.q-prog-fill{height:100%;border-radius:2px;transition:width .5s;}
+.q-prog-txt{font-size:10px;color:var(--text3);margin-top:4px;}
+.q-reward{font-size:10px;color:var(--gold);margin-left:8px;white-space:nowrap;}
+
+/* ── AGENDA ── */
+.agenda-body{padding:10px;}
+.ag-ev{display:flex;gap:10px;align-items:flex-start;padding:9px;border-radius:6px;margin-bottom:5px;background:var(--bg3);border:1px solid var(--border);}
+.ag-ev.ag-active{border-color:var(--gold-border);background:var(--gold-dim);}
+.ag-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.ag-title{font-size:12.5px;color:var(--text);margin-bottom:1px;}
+.ag-date{font-size:10.5px;color:var(--text3);}
+
+/* ── RELATIONS ── */
+.rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;}
+.rel-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px;transition:all .2s;cursor:pointer;}
+.rel-card:hover{border-color:var(--gold-border);transform:translateY(-2px);}
+.rc-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.rc-av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:17px;flex-shrink:0;}
+.rc-name{font-size:14px;font-weight:500;margin-bottom:2px;}
+.rc-badge{font-size:9.5px;padding:2px 7px;border-radius:20px;letter-spacing:.08em;text-transform:uppercase;}
+.rc-meters{display:flex;flex-direction:column;gap:5px;}
+.rc-m-row{display:flex;align-items:center;gap:7px;}
+.rc-m-lbl{font-size:9.5px;color:var(--text3);width:54px;flex-shrink:0;}
+.rc-m-bg{flex:1;height:2px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.rc-m-fill{height:100%;border-radius:2px;transition:width .5s;}
+.rc-m-val{font-size:9.5px;color:var(--text3);width:22px;text-align:right;}
+.rc-desc{font-size:11px;color:var(--text3);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--font-s);font-style:italic;line-height:1.5;}
+.rc-mood{font-size:10px;margin-top:6px;padding:4px 7px;border-radius:4px;display:inline-block;}
+.rc-btn{margin-top:10px;width:100%;padding:7px;background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s;letter-spacing:.1em;text-transform:uppercase;}
+.rc-btn:hover{border-color:var(--gold-border);color:var(--gold);background:var(--gold-dim);}
+.rc-memory{font-size:10px;color:var(--text3);margin-top:5px;font-style:italic;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:28px;right:28px;z-index:200;background:var(--bg3);border:1px solid var(--gold-border);border-radius:var(--r);padding:12px 16px;max-width:300px;opacity:0;transform:translateY(10px);transition:all .35s;pointer-events:none;}
+#toast.show{opacity:1;transform:translateY(0);}
+.t-title{font-size:10px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;margin-bottom:4px;}
+.t-body{font-family:var(--font-s);font-style:italic;font-size:14px;color:var(--text2);}
+
+/* ── MODAL ── */
+#modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:50;display:none;align-items:center;justify-content:center;}
+#modal-ov.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--gold-border);border-radius:var(--r);padding:26px;max-width:460px;width:90%;position:relative;animation:mIn .22s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.m-eye{font-size:10px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;margin-bottom:7px;}
+.m-title{font-family:var(--font-d);font-size:24px;letter-spacing:.05em;margin-bottom:10px;}
+.m-text{font-family:var(--font-s);font-size:15.5px;color:var(--text2);line-height:1.8;font-weight:300;margin-bottom:18px;}
+.m-choices{display:flex;flex-direction:column;gap:7px;}
+.m-choice{padding:11px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all .18s;text-align:left;color:var(--text);}
+.m-choice:hover{border-color:var(--gold-border);background:var(--gold-dim);}
+.m-c-lbl{font-size:12.5px;font-weight:500;margin-bottom:2px;}
+.m-c-fx{font-size:10.5px;color:var(--text3);}
+.m-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;}
+.m-close:hover{color:var(--text);}
+
+/* ── TUTORIAL ── */
+#tuto-banner{background:linear-gradient(135deg,var(--purple-dim),var(--gold-dim));border:1px solid var(--gold-border);border-radius:var(--r);padding:14px 18px;margin-bottom:18px;display:flex;align-items:flex-start;gap:12px;}
+.tuto-icon{font-size:22px;flex-shrink:0;margin-top:1px;}
+.tuto-title{font-size:11px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;margin-bottom:4px;}
+.tuto-text{font-family:var(--font-s);font-size:14px;color:var(--text2);line-height:1.6;font-style:italic;}
+.tuto-close{margin-left:auto;background:none;border:none;color:var(--text3);font-size:14px;cursor:pointer;flex-shrink:0;padding-top:2px;}
+
+/* ── PROFIL ── */
+.profil-layout{display:grid;grid-template-columns:280px 1fr;gap:18px;align-items:start;}
+.pc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px;text-align:center;}
+.pc-av{width:90px;height:90px;border-radius:50%;background:var(--purple-dim);border:2px solid var(--purple);display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:36px;color:var(--purple2);margin:0 auto 14px;overflow:hidden;}
+.pc-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.pc-hint{font-size:10.5px;color:var(--text3);font-style:italic;font-family:var(--font-s);margin-bottom:12px;}
+.photo-up{border:1px dashed var(--gold-border);border-radius:6px;padding:12px;text-align:center;cursor:pointer;transition:all .2s;margin-top:10px;}
+.photo-up:hover{background:var(--gold-dim);border-color:var(--gold);}
+.photo-up input{display:none;}
+.photo-up-lbl{font-size:11px;color:var(--text3);cursor:pointer;}
+.photo-up-lbl span{color:var(--gold);}
+.p-sep{height:1px;background:var(--border);margin:14px 0;}
+.p-name{font-family:var(--font-d);font-size:26px;letter-spacing:.05em;}
+.p-tag{font-family:var(--font-s);font-style:italic;color:var(--text2);font-size:13px;margin-bottom:16px;}
+.p-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;}
+.p-rl{font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.13em;}
+.p-rv{font-family:var(--font-s);font-size:14px;color:var(--text);}
+.p-bio-panels{display:flex;flex-direction:column;gap:14px;}
+.p-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+.p-s-title{font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;margin-bottom:10px;}
+.p-s-text{font-family:var(--font-s);font-size:15px;color:var(--text2);line-height:1.8;font-weight:300;}
+.fam-list{display:flex;flex-direction:column;gap:9px;}
+.fam-item{display:flex;align-items:center;gap:10px;}
+.fam-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--font-d);flex-shrink:0;}
+.fam-name{font-size:13px;margin-bottom:1px;}
+.fam-role{font-size:10.5px;color:var(--text3);}
+
+/* ── CARRIERE ── */
+.car-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.car-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+.cc-lbl{font-size:10px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:7px;}
+.cc-val{font-family:var(--font-d);font-size:28px;color:var(--text);margin-bottom:3px;}
+.cc-sub{font-size:11px;color:var(--text3);}
+.disco{display:flex;flex-direction:column;gap:8px;}
+.d-item{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;}
+.d-title{font-family:var(--font-s);font-size:15px;color:var(--text);}
+.d-meta{font-size:10.5px;color:var(--text3);margin-top:2px;}
+.d-streams{font-family:var(--font-d);font-size:17px;color:var(--gold);}
+
+/* ── STAR AC ── */
+.sa-header{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:18px;position:relative;overflow:hidden;}
+.sa-header::before{content:'';position:absolute;top:-30px;right:-30px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,.07) 0%,transparent 70%);}
+.sa-badge{display:inline-block;font-size:10px;letter-spacing:.28em;color:var(--gold);border:1px solid var(--gold-border);padding:3px 10px;border-radius:20px;margin-bottom:10px;text-transform:uppercase;}
+.sa-title{font-family:var(--font-d);font-size:28px;color:var(--text);letter-spacing:.05em;margin-bottom:5px;}
+.sa-title span{color:var(--gold);}
+.sa-desc{font-family:var(--font-s);font-style:italic;color:var(--text2);font-size:14px;font-weight:300;}
+.sa-arc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:16px;}
+.sa-arc-lbl{font-size:10px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;margin-bottom:7px;}
+.sa-arc-status{font-family:var(--font-s);font-size:17px;color:var(--text);margin-bottom:7px;}
+.sa-steps{display:flex;gap:4px;}
+.arc-s{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.05);}
+.arc-s.done{background:var(--gold);}
+.arc-s.cur{background:var(--gold2);animation:sPulse 1.4s ease-in-out infinite;}
+@keyframes sPulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sa-cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;}
+.sa-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.sa-s{font-size:9.5px;letter-spacing:.18em;color:var(--text3);text-transform:uppercase;margin-bottom:5px;}
+.sa-n{font-family:var(--font-s);font-size:18px;color:var(--text);margin-bottom:3px;}
+.sa-r{font-size:10.5px;color:var(--text3);margin-bottom:10px;}
+.s-dispo{font-size:10px;padding:2px 8px;border-radius:20px;background:var(--green-dim);color:var(--green2);border:1px solid rgba(74,154,106,.3);}
+.s-lock{font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(90,87,80,.2);color:var(--text3);border:1px solid var(--border);}
+
+.empty-state{text-align:center;padding:40px 20px;}
+.es-icon{font-size:28px;opacity:.18;margin-bottom:10px;}
+.es-text{font-family:var(--font-s);font-style:italic;color:var(--text3);font-size:14px;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="i-grid"></div>
+  <div class="i-glow"></div>
+  <div class="i-content">
+    <div class="i-eye">Life Simulation — Saison 2026</div>
+    <div class="i-title">S<em>O</em>REN</div>
+    <div class="i-sub">L'histoire de celui qui voulait tout donner à la musique</div>
+    <div class="i-sep"></div>
+    <div class="i-meta">
+      <div><div class="i-m-label">Âge</div><div class="i-m-val">23 ans</div></div>
+      <div><div class="i-m-label">Ville</div><div class="i-m-val">Lille</div></div>
+      <div><div class="i-m-label">Style</div><div class="i-m-val">Pop · Soul · Folk</div></div>
+      <div><div class="i-m-label">Objectif</div><div class="i-m-val">Star Academy 2026</div></div>
+    </div>
+    <button class="btn-start" onclick="startGame()">COMMENCER</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><div class="t-title" id="t-title"></div><div class="t-body" id="t-body"></div></div>
+
+<!-- MODAL -->
+<div id="modal-ov">
+  <div class="modal">
+    <button class="m-close" onclick="closeModal()">✕</button>
+    <div class="m-eye" id="m-eye"></div>
+    <div class="m-title" id="m-title"></div>
+    <div class="m-text" id="m-text"></div>
+    <div class="m-choices" id="m-choices"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav class="sidebar">
+    <div class="sb-brand"><div class="sb-brand-name">SOREN</div><div class="sb-brand-sub">Life Sim · 2026</div></div>
+    <div class="sb-avatar">
+      <div class="av-circle" id="sb-av">S</div>
+      <div><div class="av-name">Soren</div><div class="av-role" id="sb-role">Chanteur en devenir</div></div>
+    </div>
+    <div class="sb-nav">
+      <div class="nav-sec">Navigation</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <svg class="nav-ico" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="6" rx="1"/><rect x="8" y="0" width="6" height="6" rx="1"/><rect x="0" y="8" width="6" height="6" rx="1"/><rect x="8" y="8" width="6" height="6" rx="1"/></svg>
+        Tableau de bord
+      </div>
+      <div class="nav-item" onclick="showPage('quetes',this)">
+        <svg class="nav-ico" viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M7 4v3l2 1"/></svg>
+        Quêtes <span class="nav-badge" id="quest-badge" style="display:none">!</span>
+      </div>
+      <div class="nav-item" onclick="showPage('profil',this)">
+        <svg class="nav-ico" viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="4.5" r="2.5"/><path d="M1 13c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+        Profil
+      </div>
+      <div class="nav-item" onclick="showPage('relations',this)">
+        <svg class="nav-ico" viewBox="0 0 14 14" fill="currentColor"><circle cx="4" cy="5" r="2.2"/><circle cx="10" cy="5" r="2.2"/><path d="M0 13c0-2.5 1.8-4.5 4-4.5M10 8.5c2.2 0 4 2 4 4.5"/><path d="M4 8.5c1 0 2 .3 3 .8 1-.5 2-.8 3-.8"/></svg>
+        Relations
+      </div>
+      <div class="nav-item" onclick="showPage('carriere',this)">
+        <svg class="nav-ico" viewBox="0 0 14 14" fill="currentColor"><path d="M1 10l3-4 3 2 3-5 3 3"/><path d="M0 12h14"/></svg>
+        Carrière
+      </div>
+      <div class="nav-item" onclick="showPage('starac',this)">
+        <svg class="nav-ico" viewBox="0 0 14 14" fill="currentColor"><polygon points="7,1 9,5.5 14,5.5 10,8.5 11.5,13 7,10 2.5,13 4,8.5 0,5.5 5,5.5"/></svg>
+        Star Academy
+      </div>
+    </div>
+    <div class="sb-day">
+      <div class="sd-label">Aujourd'hui</div>
+      <div class="sd-val" id="day-disp">J·1</div>
+      <div class="sd-date" id="day-date"></div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="ph"><div class="ph-eye">Vue d'ensemble</div><div class="ph-title">TABLEAU DE BORD</div></div>
+
+      <div class="stats-row">
+        <div class="st-card" style="--sc:var(--purple2)"><div class="st-ico">🎵</div><div class="st-lbl">Talent</div><div class="st-val" id="s-talent">42</div><div class="st-bar"><div class="st-fill" id="b-talent" style="width:42%"></div></div></div>
+        <div class="st-card" style="--sc:var(--blue2)"><div class="st-ico">✨</div><div class="st-lbl">Charisme</div><div class="st-val" id="s-charisme">35</div><div class="st-bar"><div class="st-fill" id="b-charisme" style="width:35%"></div></div></div>
+        <div class="st-card" style="--sc:var(--gold)"><div class="st-ico">📣</div><div class="st-lbl">Notoriété</div><div class="st-val" id="s-noto">8</div><div class="st-bar"><div class="st-fill" id="b-noto" style="width:8%"></div></div></div>
+        <div class="st-card" style="--sc:var(--red2)"><div class="st-ico">😴</div><div class="st-lbl">Fatigue</div><div class="st-val" id="s-fatigue">20</div><div class="st-bar"><div class="st-fill" id="b-fatigue" style="width:20%"></div></div></div>
+        <div class="st-card" style="--sc:var(--green2)"><div class="st-ico">💶</div><div class="st-lbl">Argent</div><div class="st-val" id="s-argent">640</div><div class="st-bar"><div class="st-fill" id="b-argent" style="width:6%"></div></div></div>
+        <div class="st-card" style="--sc:#f0a070"><div class="st-ico">🌡</div><div class="st-lbl">Humeur</div><div class="st-val" id="s-humeur">65</div><div class="st-bar"><div class="st-fill" id="b-humeur" style="width:65%"></div></div></div>
+        <div class="st-card" style="--sc:#a0c8f0"><div class="st-ico">🌟</div><div class="st-lbl">Réputation</div><div class="st-val" id="s-rep">5</div><div class="st-bar"><div class="st-fill" id="b-rep" style="width:5%"></div></div></div>
+        <div class="st-card" style="--sc:#d0a0f0"><div class="st-ico">💡</div><div class="st-lbl">Inspiration</div><div class="st-val" id="s-inspi">50</div><div class="st-bar"><div class="st-fill" id="b-inspi" style="width:50%"></div></div></div>
+      </div>
+
+      <div id="tuto-banner">
+        <div class="tuto-icon">🧭</div>
+        <div>
+          <div class="tuto-title">Comment jouer</div>
+          <div class="tuto-text">Chaque jour, choisis <strong style="color:var(--gold)">une action</strong> parmi trois. Elles influencent tes 8 stats. Les événements arrivent seuls selon tes choix et tes jours. Consulte <strong style="color:var(--gold)">Quêtes</strong> pour savoir où tu en es. Les relations évoluent selon tes décisions — certaines peuvent se fâcher si tu les négliges trop longtemps.</div>
+        </div>
+        <button class="tuto-close" onclick="document.getElementById('tuto-banner').style.display='none'">✕</button>
+      </div>
+
+      <div class="actions-wrap" id="actions-wrap">
+        <div class="act-head">
+          <span class="act-title">Que fait Soren aujourd'hui ?</span>
+          <span class="act-day" id="act-day-badge">J·1</span>
+        </div>
+        <div class="act-grid" id="act-grid"></div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="p-head"><span class="p-title">Journal de bord</span><span class="p-badge" id="log-badge">3 entrées</span></div>
+          <div class="log-body" id="log-body">
+            <div class="log-e"><span class="log-day">J·1</span><span class="log-txt"><strong>Soren</strong> se réveille dans son appartement du Vieux-Lille. Diego a laissé un message : scène ouverte au <em>Splendid</em> jeudi. <span class="ltag music">Musique</span></span></div>
+            <div class="log-e"><span class="log-day">J·1</span><span class="log-txt">Sa mère appelle depuis Roubaix. Elle demande s'il mange bien. Il dit oui. C'est à moitié vrai. <span class="ltag perso">Perso</span></span></div>
+            <div class="log-e"><span class="log-day">J·1</span><span class="log-txt"><strong>Diego</strong> passe avec deux bières et sa guitare. Ils travaillent sur la démo jusqu'à 2h du matin. <span class="ltag music">Musique</span></span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="panel">
+            <div class="p-head"><span class="p-title">Agenda</span><span class="p-badge">À venir</span></div>
+            <div class="agenda-body" id="agenda-body"></div>
+          </div>
+          <div class="panel">
+            <div class="p-head"><span class="p-title">Humeur du jour</span></div>
+            <div style="padding:13px 16px;"><div style="font-family:var(--font-s);font-style:italic;font-size:14.5px;color:var(--text2);line-height:1.75;font-weight:300;" id="mood-txt">« Il y a des jours où la ville ressemble à une promesse. Aujourd'hui en est peut-être un. »</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUETES -->
+    <div class="page" id="page-quetes">
+      <div class="ph"><div class="ph-eye">Objectifs</div><div class="ph-title">QUÊTES</div></div>
+      <div id="quetes-container"></div>
+    </div>
+
+    <!-- PROFIL -->
+    <div class="page" id="page-profil">
+      <div class="ph"><div class="ph-eye">Identité</div><div class="ph-title">PROFIL</div></div>
+      <div class="profil-layout">
+        <div>
+          <div class="pc">
+            <div class="pc-av" id="p-av">S</div>
+            <div class="pc-hint">Intègre ici la photo générée avec le prompt</div>
+            <div class="photo-up" onclick="document.getElementById('photo-inp').click()">
+              <input type="file" id="photo-inp" accept="image/*" onchange="loadPhoto(event)">
+              <label class="photo-up-lbl"><span>Choisir une photo</span> de Soren</label>
+            </div>
+            <div class="p-sep"></div>
+            <div class="p-name">Soren</div>
+            <div class="p-tag" id="p-tagline">Chanteur-compositeur en devenir</div>
+            <div class="p-sep"></div>
+            <div class="p-row"><span class="p-rl">Âge</span><span class="p-rv">23 ans</span></div>
+            <div class="p-row"><span class="p-rl">Ville</span><span class="p-rv">Lille</span></div>
+            <div class="p-row"><span class="p-rl">Origine</span><span class="p-rv">Franco-espagnol</span></div>
+            <div class="p-row"><span class="p-rl">Yeux</span><span class="p-rv">Vairons (bleu / marron)</span></div>
+            <div class="p-row"><span class="p-rl">Signe dist.</span><span class="p-rv">Tatouage avant-bras</span></div>
+            <div class="p-row"><span class="p-rl">Style</span><span class="p-rv">Casual chic</span></div>
+          </div>
+        </div>
+        <div class="p-bio-panels">
+          <div class="p-section"><div class="p-s-title">Biographie</div><div class="p-s-text">Né à Roubaix d'une mère française et d'un père espagnol, Soren a grandi entre deux cultures. La musique lui est venue tard — vers 16 ans — d'abord comme refuge, puis comme vocation. Il compose dans son appartement du Vieux-Lille, travaille la nuit et enchaîne les petits boulots. Il sait qu'il a quelque chose. Il ne sait pas encore si le monde voudra bien l'entendre.</div></div>
+          <div class="p-section"><div class="p-s-title">Famille</div><div class="fam-list">
+            <div class="fam-item"><div class="fam-av" style="background:var(--green-dim);color:var(--green2);border:1px solid rgba(74,154,106,.3)">M</div><div><div class="fam-name">Marielle</div><div class="fam-role">Mère · Infirmière à Roubaix · Proche</div></div></div>
+            <div class="fam-item"><div class="fam-av" style="background:var(--blue-dim);color:var(--blue2);border:1px solid rgba(74,122,191,.3)">R</div><div><div class="fam-name">Rafael</div><div class="fam-role">Père · Ouvrier à Séville · Distant mais aimant</div></div></div>
+            <div class="fam-item"><div class="fam-av" style="background:var(--purple-dim);color:var(--purple2);border:1px solid rgba(124,92,191,.3)">C</div><div><div class="fam-name">Clara</div><div class="fam-role">Sœur · 19 ans · Étudiante à Lille · Complice</div></div></div>
+          </div></div>
+          <div class="p-section"><div class="p-s-title">Objectif actuel</div><div class="p-s-text" id="p-objectif">Décrocher une audition pour la <strong style="color:var(--gold);font-weight:400">Star Academy 2026</strong> et prouver — à lui-même d'abord — qu'il a sa place sur une grande scène.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RELATIONS -->
+    <div class="page" id="page-relations">
+      <div class="ph"><div class="ph-eye">Entourage & rencontres</div><div class="ph-title">RELATIONS</div></div>
+      <div class="rel-grid" id="rel-grid"></div>
+    </div>
+
+    <!-- CARRIERE -->
+    <div class="page" id="page-carriere">
+      <div class="ph"><div class="ph-eye">Musique & succès</div><div class="ph-title">CARRIÈRE</div></div>
+      <div class="car-grid">
+        <div class="car-card"><div class="cc-lbl">Scènes jouées</div><div class="cc-val" id="c-scenes">0</div><div class="cc-sub">concerts & scènes ouvertes</div></div>
+        <div class="car-card"><div class="cc-lbl">Streams totaux</div><div class="cc-val" id="c-streams">0</div><div class="cc-sub">toutes plateformes</div></div>
+        <div class="car-card"><div class="cc-lbl">Fans</div><div class="cc-val" id="c-fans">0</div><div class="cc-sub">abonnés fidèles</div></div>
+        <div class="car-card"><div class="cc-lbl">Niveau</div><div class="cc-val" id="c-level" style="color:var(--gold)">Local</div><div class="cc-sub" id="c-lsub">Artiste de quartier</div></div>
+      </div>
+      <div class="panel">
+        <div class="p-head"><span class="p-title">Discographie</span><span class="p-badge" id="disco-badge">0 titre</span></div>
+        <div style="padding:14px 16px;"><div class="disco" id="disco"><div class="empty-state"><div class="es-icon">🎵</div><div class="es-text">Les premières notes attendent d'être écrites.</div></div></div></div>
+      </div>
+    </div>
+
+    <!-- STAR AC -->
+    <div class="page" id="page-starac">
+      <div class="ph"><div class="ph-eye">Télé-crochet</div><div class="ph-title">STAR ACADEMY 2026</div></div>
+      <div class="sa-arc">
+        <div class="sa-arc-lbl">Progression dans l'arc</div>
+        <div class="sa-arc-status" id="sa-status">Avant les inscriptions…</div>
+        <div class="sa-steps" id="sa-steps"></div>
+      </div>
+      <div class="sa-header">
+        <div class="sa-badge">Saison 2026 — En préparation</div>
+        <div class="sa-title">L'académie <span>revient</span></div>
+        <div class="sa-desc">Les anciens élèves des saisons 2023–2025 reviennent comme mentors. Des liens peuvent naître — ou se briser.</div>
+      </div>
+      <div class="sa-cast" id="sa-cast"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ══ STATE ══
+const G = {
+  day: 1,
+  startDate: new Date(),
+  actionDone: false,
+  stats: { talent:42, charisme:35, noto:8, fatigue:20, argent:640, humeur:65, rep:5, inspi:50 },
+  career: { scenes:0, streams:0, fans:0, tracks:[] },
+  relations: {
+    diego:    { name:'Diego',    emoji:'🎸', type:'ami',     color:'var(--blue2)',   bg:'var(--blue-dim)',   border:'rgba(74,122,191,.3)',  label:'Meilleur ami',       amitie:90, confiance:85, colere:0, neglect:0, unlocked:true,  desc:'Guitariste. Son complice musical depuis 3 ans. Il croit en Soren plus que Soren lui-même.', memories:[] },
+    marielle: { name:'Marielle', emoji:'❤️', type:'famille', color:'var(--green2)', bg:'var(--green-dim)',  border:'rgba(74,154,106,.3)',  label:'Famille',            amitie:80, confiance:72, colere:0, neglect:0, unlocked:true,  desc:'Sa mère. Elle s\'inquiète mais ne dit jamais non quand il a besoin d\'elle.', memories:[] },
+    clara:    { name:'Clara',    emoji:'⭐', type:'famille', color:'var(--purple2)',bg:'var(--purple-dim)', border:'rgba(124,92,191,.3)', label:'Sœur complice',      amitie:85, confiance:80, colere:0, neglect:0, unlocked:true,  desc:'Sa sœur cadette. Elle admire tout ce qu\'il fait sans jamais le dire directement.', memories:[] },
+    lea:      { name:'Léa',      emoji:'🎹', type:'collegue',color:'var(--purple2)',bg:'var(--purple-dim)', border:'rgba(124,92,191,.3)', label:'Collègue musicienne',amitie:30, confiance:25, colere:0, neglect:0, unlocked:false, desc:'Pianiste reconvertie au jazz. Rencontrée lors d\'une scène ouverte à La Malterie.', memories:[] },
+    maxime:   { name:'Maxime',   emoji:'⚔️', type:'rival',   color:'var(--red2)',   bg:'var(--red-dim)',    border:'rgba(192,84,74,.3)',  label:'Rival ambitieux',    amitie:10, confiance:5,  colere:0, neglect:0, unlocked:false, desc:'Autre candidat Star Academy. Talentueux. Il le sait. Il veut que tu le saches aussi.', memories:[] },
+    sara:     { name:'Sara',     emoji:'📸', type:'amour',   color:'var(--pink2)',  bg:'var(--pink-dim)',   border:'rgba(192,74,100,.3)', label:'Intérêt amoureux',   amitie:15, confiance:10, colere:0, neglect:0, unlocked:false, desc:'Photographe indépendante. Elle a capturé Soren sur scène sans qu\'il le sache.', memories:[] },
+    pierre:   { name:'Pierre',   emoji:'🏆', type:'star',    color:'var(--gold2)',  bg:'var(--gold-dim)',   border:'var(--gold-border)',  label:'Star Ac 2023',       amitie:0,  confiance:0,  colere:0, neglect:0, unlocked:false, desc:'Finaliste saison 2023. Il donne des masterclasses à Paris. Un mentor possible.', memories:[] },
+  },
+  starac: { step:0, inAcademy:false },
+  quests: [],
+  flags: {},
+  logCount: 3,
+};
+
+// ══ QUESTS ══
+const QUESTS_DEF = [
+  { id:'first_scene', horizon:'Court terme', icon:'🎤', title:'Première scène ouverte', desc:'Monte sur scène pour la première fois.', prog:()=>G.career.scenes, max:1, reward:'Charisme +5, Réputation +5', done:false, onComplete:()=>{ G.stats.charisme+=5; G.stats.rep+=5; } },
+  { id:'first_track', horizon:'Court terme', icon:'🎵', title:'Composer un premier titre', desc:'Écris et finalise une première chanson.', prog:()=>G.career.tracks.length, max:1, reward:'Inspiration +15, Talent +5', done:false, onComplete:()=>{ G.stats.inspi+=15; G.stats.talent+=5; } },
+  { id:'pay_rent', horizon:'Court terme', icon:'🏠', title:'Payer le loyer ce mois', desc:'Avoir 420€ au 1er du mois.', prog:()=>G.stats.argent>=420?1:0, max:1, reward:'Humeur +10', done:false, onComplete:()=>{ G.stats.humeur+=10; } },
+  { id:'three_scenes', horizon:'Moyen terme', icon:'🎼', title:'3 scènes jouées', desc:'Accumule 3 concerts ou scènes ouvertes.', prog:()=>G.career.scenes, max:3, reward:'Notoriété +10, Réputation +8', done:false, onComplete:()=>{ G.stats.noto+=10; G.stats.rep+=8; } },
+  { id:'500fans', horizon:'Moyen terme', icon:'👥', title:'500 followers', desc:'Atteins 500 fans.', prog:()=>G.career.fans, max:500, reward:'Notoriété +15, Argent +50', done:false, onComplete:()=>{ G.stats.noto+=15; G.stats.argent+=50; } },
+  { id:'5tracks', horizon:'Moyen terme', icon:'💿', title:'5 titres composés', desc:'Construis une discographie solide.', prog:()=>G.career.tracks.length, max:5, reward:'Talent +10, Inspiration +20', done:false, onComplete:()=>{ G.stats.talent+=10; G.stats.inspi+=20; } },
+  { id:'diego_trust', horizon:'Moyen terme', icon:'🤝', title:'La confiance de Diego', desc:'Amène la confiance de Diego à 95.', prog:()=>G.relations.diego.confiance, max:95, reward:'Talent +8 (démo commune sortie)', done:false, onComplete:()=>{ G.stats.talent+=8; tryUnlockTrack(true); } },
+  { id:'starac_audition', horizon:'Long terme', icon:'⭐', title:'Audition Star Academy', desc:'Envoie ton dossier et passe l\'audition.', prog:()=>G.starac.step, max:2, reward:'Notoriété +20, Réputation +15', done:false, onComplete:()=>{ G.stats.noto+=20; G.stats.rep+=15; } },
+  { id:'starac_win', horizon:'Long terme', icon:'🏆', title:'Intégrer le château', desc:'Sois sélectionné pour la Star Academy 2026.', prog:()=>G.starac.step>=3?1:0, max:1, reward:'La vie change.', done:false, onComplete:()=>{ G.stats.noto+=30; G.stats.rep+=25; G.stats.charisme+=10; } },
+  { id:'full_album', horizon:'Long terme', icon:'🎸', title:'Un premier album', desc:'Compose 10 titres.', prog:()=>G.career.tracks.length, max:10, reward:'Carrière nationale débloquée', done:false, onComplete:()=>{ G.stats.noto+=25; G.stats.rep+=20; G.career.fans+=500; } },
+];
+
+function initQuests() { G.quests = QUESTS_DEF.map(q=>({...q})); }
+
+function checkQuests() {
+  let newDone = false;
+  G.quests.forEach(q => {
+    if(q.done) return;
+    if(q.prog() >= q.max) {
+      q.done = true; newDone = true;
+      q.onComplete();
+      updateStats();
+      addLog({ day:G.day, text:`Quête accomplie : <strong>${q.title}</strong>. Récompense : ${q.reward}.`, tag:'event' });
+      showToast('Quête accomplie !', q.title);
+    }
+  });
+  if(newDone) renderQuests();
+  const active = G.quests.filter(q=>!q.done).length;
+  const badge = document.getElementById('quest-badge');
+  badge.style.display = active > 0 ? '' : 'none';
+}
+
+function renderQuests() {
+  const c = document.getElementById('quetes-container');
+  const horizons = ['Court terme','Moyen terme','Long terme'];
+  c.innerHTML = horizons.map(h => {
+    const qs = G.quests.filter(q=>q.horizon===h);
+    return `<div style="margin-bottom:24px">
+      <div style="font-size:10px;letter-spacing:.25em;color:var(--text3);text-transform:uppercase;margin-bottom:10px;">${h}</div>
+      <div class="quetes-wrap">${qs.map(q => {
+        const pv = Math.min(q.prog(), q.max);
+        const pct = Math.round(pv/q.max*100);
+        const cl = q.done ? 'done-q' : (pct>0?'active-q':'');
+        const barColor = q.done ? 'var(--green2)' : 'var(--gold)';
+        return `<div class="quete-card ${cl}">
+          <div class="q-icon">${q.icon}</div>
+          <div class="q-body">
+            <div class="q-horizon">${q.horizon}</div>
+            <div class="q-title">${q.done?'✓ ':''} ${q.title}</div>
+            <div class="q-prog-bg"><div class="q-prog-fill" style="width:${pct}%;background:${barColor}"></div></div>
+            <div class="q-prog-txt">${q.desc} — ${pv} / ${q.max}</div>
+          </div>
+          <div class="q-reward" title="Récompense">🎁 ${q.reward}</div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══ ACTIONS ══
+const ALL_ACTIONS = [
+  { id:'repet',    icon:'🎹', label:'Répétition',         desc:'2h de voix et piano.',                    fx:{talent:3,fatigue:10,inspi:2},            tag:'music',  log:'Deux heures de répétition solo. La gorge brûle. Les doigts savent.' },
+  { id:'compo',    icon:'✍️', label:'Composer',           desc:'Écrire quelque chose de vrai.',          fx:{talent:2,charisme:1,fatigue:8,inspi:-5},  tag:'music',  log:'Une nouvelle chanson commence à prendre forme. Juste quelques lignes.', onDo:()=>{ if(Math.random()<.35) tryUnlockTrack(); } },
+  { id:'boulot',   icon:'💼', label:'Petit boulot',       desc:'Travailler au café pour payer le loyer.', fx:{argent:55,fatigue:15,humeur:-5},           tag:'perso',  log:'Le café Voltaire. Les commandes, les plateaux. Mais le loyer sera payé.' },
+  { id:'repos',    icon:'🛌', label:'Se reposer',          desc:'Une journée à ne rien faire.',           fx:{fatigue:-28,humeur:15,inspi:8},            tag:'perso',  log:'Soren reste sous la couette. Dehors, Lille passe sans lui. Ça va.' },
+  { id:'reseau',   icon:'🤝', label:'Réseauter',           desc:'Open-mic, parler à des gens du milieu.', fx:{charisme:2,noto:3,fatigue:12,argent:-10,rep:2}, tag:'social', log:'La Malterie, un verre à la main. Trois cartes de visite dans la poche.', onDo:()=>{ if(G.stats.noto>20 && !G.relations.lea.unlocked) unlockRel('lea'); } },
+  { id:'diego',    icon:'🎸', label:'Session Diego',      desc:'Travailler la démo avec Diego.',          fx:{talent:4,charisme:1,fatigue:10,argent:-5,inspi:5}, tag:'music', log:'<strong>Diego</strong> apporte sa guitare. La démo avance. Il dit que c\'est bon.', onDo:()=>{ G.relations.diego.confiance=Math.min(100,G.relations.diego.confiance+3); G.relations.diego.neglect=0; } },
+  { id:'sport',    icon:'🏃', label:'Sport',               desc:'Courir. La voix aussi a besoin d\'endurance.', fx:{fatigue:-16,charisme:1,humeur:8},       tag:'perso',  log:'5 km le long du canal. La ville encore endormie. Quelques idées de paroles.' },
+  { id:'scene',    icon:'🎤', label:'Scène ouverte',       desc:'Monter sur scène devant des inconnus.',  fx:{talent:2,charisme:4,noto:5,fatigue:20,argent:-15,rep:3,humeur:10}, tag:'music', log:'Le public était petit mais attentif. Soren a joué deux titres. Quelqu\'un a filmé.', onDo:()=>{ G.career.scenes++; G.career.fans+=Math.floor(Math.random()*12)+3; if(G.stats.noto>30 && !G.relations.maxime.unlocked) unlockRel('maxime'); updateCareer(); } },
+  { id:'photo',    icon:'📸', label:'Shooting photo',     desc:'Contenu pour les réseaux.',               fx:{charisme:3,noto:4,fatigue:8,argent:-20,rep:2}, tag:'social', log:'Un shooting dans les rues du Vieux-Lille. Les photos sont bien. Trop bien peut-être.', onDo:()=>{ if(!G.relations.sara.unlocked && G.stats.noto>25) unlockRel('sara'); } },
+  { id:'clara',    icon:'❤️', label:'Voir Clara',          desc:'Après-midi avec sa sœur.',               fx:{fatigue:-10,charisme:2,humeur:12},          tag:'social', log:'<strong>Clara</strong> a apporté des tapas. Ils ont parlé jusqu\'au soir.', onDo:()=>{ G.relations.clara.amitie=Math.min(100,G.relations.clara.amitie+5); G.relations.clara.neglect=0; } },
+  { id:'studio',   icon:'🎙️', label:'Studio',             desc:'Une heure en studio. Ça coûte, ça vaut.', fx:{talent:5,noto:3,fatigue:15,argent:-80,inspi:10}, tag:'music', log:'Trois heures en studio. La démo commence à exister vraiment.', onDo:()=>tryUnlockTrack(true), cond:()=>G.stats.argent>=80 },
+  { id:'masterclass', icon:'🏫', label:'Masterclass',     desc:'Cours avec un prof professionnel.',       fx:{talent:6,fatigue:12,argent:-50,rep:4},     tag:'music',  log:'La prof l\'a poussé pendant deux heures. Sa voix tremble encore. Bon signe.', cond:()=>G.stats.argent>=50 },
+  { id:'inscrit',  icon:'⭐', label:'S\'inscrire Star Ac', desc:'Envoyer le dossier 2026.',               fx:{noto:5,fatigue:8,humeur:-5},               tag:'starac', log:'<strong>Soren</strong> envoie son dossier pour la <em>Star Academy 2026</em>. Maintenant il attend.', onDo:()=>{ G.starac.step=1; updateStarac(); }, cond:()=>G.starac.step===0 && G.stats.talent>=50, hl:true },
+];
+
+function getDayActions() {
+  const s = G.stats;
+  const tooTired = s.fatigue >= 88;
+  return ALL_ACTIONS.filter(a => {
+    if(tooTired && a.id !== 'repos') return false;
+    if(a.cond && !a.cond()) return false;
+    if(a.id === 'inscrit' && G.starac.step > 0) return false;
+    return true;
+  }).slice(0,3);
+}
+
+function renderActions() {
+  const grid = document.getElementById('act-grid');
+  if(G.actionDone) {
+    grid.style.gridTemplateColumns = '1fr';
+    grid.innerHTML = `<div style="padding:18px 16px;text-align:center;">
+      <div style="font-family:var(--font-s);font-style:italic;color:var(--text3);font-size:14px;margin-bottom:14px;">Soren a choisi son chemin pour aujourd'hui.</div>
+      <button onclick="nextDay()" style="padding:9px 28px;background:transparent;border:1px solid var(--gold);color:var(--gold);font-family:var(--font-d);font-size:15px;letter-spacing:.1em;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='var(--gold-dim)'" onmouseout="this.style.background='transparent'">JOUR SUIVANT →</button>
+    </div>`;
+    return;
+  }
+  const acts = getDayActions();
+  grid.style.gridTemplateColumns = `repeat(${acts.length},1fr)`;
+  grid.innerHTML = '';
+  acts.forEach(a => {
+    const btn = document.createElement('div');
+    btn.className = 'act-btn' + (a.hl?' act-hl':'');
+    const fxHtml = Object.entries(a.fx).map(([k,v]) => {
+      const labels={talent:'Talent',charisme:'Charisme',noto:'Noto',fatigue:'Fatigue',argent:'Argent',humeur:'Humeur',rep:'Réput.',inspi:'Inspi.'};
+      const neg = (k==='fatigue') ? v>0 : v<0;
+      return `<span class="fx ${neg?'fx-n':'fx-p'}">${v>0?'+':''}${v} ${labels[k]||k}</span>`;
+    }).join('');
+    btn.innerHTML = `<span class="act-icon">${a.icon}</span><span class="act-label">${a.label}</span><span class="act-desc">${a.desc}</span><div class="act-fx">${fxHtml}</div>`;
+    btn.onclick = () => doAction(a);
+    grid.appendChild(btn);
+  });
+}
+
+function doAction(a) {
+  Object.entries(a.fx).forEach(([k,v]) => {
+    G.stats[k] = Math.max(0, (G.stats[k]||0)+v);
+    if(k==='argent') G.stats[k]=Math.min(9999,G.stats[k]);
+    else G.stats[k]=Math.min(100,G.stats[k]);
+  });
+  updateStats(); flashStats(a.fx);
+  addLog({day:G.day, text:a.log, tag:a.tag});
+  if(a.onDo) a.onDo();
+  G.actionDone = true;
+  renderActions();
+  const fxLine = Object.entries(a.fx).map(([k,v])=>{
+    const l={talent:'Talent',charisme:'Charisme',noto:'Notoriété',fatigue:'Fatigue',argent:'Argent',humeur:'Humeur',rep:'Réputation',inspi:'Inspiration'};
+    return `${l[k]||k} ${v>0?'+':''}${v}`;
+  }).join(' · ');
+  showToast(a.label, fxLine);
+  checkQuests();
+  checkSpecialEvents();
+  updateAgenda();
+}
+
+// ══ RANDOM EVENTS ══
+const RANDOM_EVENTS = [
+  { id:'e1', prob:.18, cond:()=>true, run:()=>showModal('Événement inattendu','Un inconnu lui parle','À la sortie d\'un concert, un homme d\'une cinquantaine d\'années s\'arrête devant Soren. <em>« Vous avez une voix particulière. Particulière dans le bon sens. »</em> Il donne sa carte. Chef de plateau sur une radio locale.',
+    [{label:'Prendre la carte',fx:{noto:4,rep:3,humeur:8},log:'Un homme d\'une radio locale lui a donné sa carte après le concert. Une piste.'},{label:'Décliner poliment',fx:{humeur:5},log:'Soren décline. Il n\'est pas encore prêt.'}]) },
+  { id:'e2', prob:.15, cond:()=>G.stats.fatigue>60, run:()=>showModal('Moment perso','La fatigue parle','Soren s\'effondre sur le canapé à 17h un mardi. Pas malade. Juste épuisé d\'une façon qu\'il ne saurait pas expliquer. Il regarde le plafond.',
+    [{label:'Appeler Clara',fx:{humeur:15,fatigue:-10},log:'Il appelle <strong>Clara</strong>. Elle vient. Ils ne se disent presque rien. C\'est exactement ça dont il avait besoin.'},{label:'Écrire dans son carnet',fx:{inspi:12,humeur:8},log:'Soren écrit dans son carnet pendant une heure. Il transforme la fatigue en quelque chose.'}]) },
+  { id:'e3', prob:.12, cond:()=>G.career.scenes>=2, run:()=>showModal('Opportunité','Un premier vrai concert','La Maison Folie de Wazemmes cherche un artiste de première partie pour un concert le mois prochain. Quelqu\'un a transmis le nom de Soren.',
+    [{label:'Accepter — 200 personnes',fx:{noto:10,charisme:5,fatigue:20,rep:6,argent:-30},log:'Premier vrai concert en première partie. 200 personnes. Soren se souviendra de chaque seconde.', onChoose:()=>{G.career.scenes++;G.career.fans+=40;updateCareer();}},{label:'Pas encore, trop tôt',fx:{humeur:-5},log:'Soren dit non. Il n\'est pas prêt. Il le sait. Ça lui coûte.'}]) },
+  { id:'e4', prob:.1, cond:()=>G.relations.sara && G.relations.sara.unlocked && G.relations.sara.amitie>40, run:()=>showModal('Sara','Elle l\'a appelé','Sara rappelle. Elle a publié la photo et un journal en ligne veut une interview courte sur les artistes émergents de Lille. Elle a pensé à lui.',
+    [{label:'Accepter l\'interview',fx:{noto:8,charisme:3,rep:5},log:'<strong>Sara</strong> lui a arrangé une interview. Un article de 400 mots. Mais 400 mots en ligne.', onChoose:()=>{G.relations.sara.amitie=Math.min(100,G.relations.sara.amitie+10);}},{label:'Pas encore prêt',fx:{humeur:-3},log:'Soren décline. Sara comprend. Elle dit qu\'elle reposera la question.'}]) },
+  { id:'e5', prob:.1, cond:()=>!G.flags.clara_demo && G.career.tracks.length>=2, run:()=>{ G.flags.clara_demo=true; showModal('Clara','Elle veut tout entendre','Clara débarque à l\'improviste avec du café et du pain perdu. Elle s\'assoit. <em>« Fais-moi écouter tout ce que tu as composé. »</em>',
+    [{label:'Tout lui faire écouter',fx:{humeur:15,charisme:4,inspi:8},log:'<strong>Clara</strong> a tout écouté. Deux des chansons, elle les a redemandées.', onChoose:()=>{G.relations.clara.confiance=Math.min(100,G.relations.clara.confiance+12);}},{label:'Seulement les meilleures',fx:{humeur:8},log:'Soren lui fait écouter deux titres seulement. Elle dit que c\'est beau. Il sait que c\'est vrai.'}]); } },
+  { id:'e6', prob:.09, cond:()=>G.relations.maxime && G.relations.maxime.unlocked, run:()=>showModal('Maxime','Un SMS','Un SMS de Maxime : <em>« J\'ai entendu ta démo. Honnêtement ? C\'est bien. »</em> Pas de smiley. Soren relit deux fois.',
+    [{label:'Répondre merci',fx:{humeur:6},log:'Soren répond merci. Maxime écrit « Bonne chance ». C\'est tout. Mais c\'est quelque chose.'},{label:'Ne pas répondre',fx:{inspi:5},log:'Soren ne répond pas. Mais il sourit.'}]) },
+  { id:'e7', prob:.08, cond:()=>G.stats.inspi<30, run:()=>showModal('Panne sèche','L\'inspiration a disparu','Soren fixe la page blanche depuis une heure. Rien. Même les vieux titres lui semblent mauvais. La guitare est dans le coin. Silencieuse.',
+    [{label:'Sortir marcher dans Lille',fx:{inspi:18,humeur:8,fatigue:5},log:'Une longue marche dans le Vieux-Lille. Il revient avec trois idées de titres et les pieds mouillés.'},{label:'Appeler Diego pour brainstormer',fx:{inspi:12,talent:2,fatigue:8},log:'Diego débarque et ils passent la nuit à chercher. À 3h, quelque chose arrive.', onChoose:()=>{G.relations.diego.amitie=Math.min(100,G.relations.diego.amitie+4);}}]) },
+  { id:'e8', prob:.12, cond:()=>G.day>15 && G.stats.humeur<40, run:()=>showModal('Moment difficile','Une mauvaise journée','Tout va de travers. Le café a brûlé, la répétition n\'a rien donné, et quelqu\'un a posté un commentaire méchant sous la démo. Soren est assis par terre dans sa cuisine.',
+    [{label:'Appeler Marielle',fx:{humeur:20,fatigue:-5},log:'Soren appelle sa mère. Elle dit : <em>« Tu es mon fils. Ça ne change pas. »</em>',onChoose:()=>{G.relations.marielle.amitie=Math.min(100,G.relations.marielle.amitie+8);}},{label:'Écrire une chanson depuis la douleur',fx:{inspi:20,talent:3,humeur:-5},log:'Soren écrit. Il transforme la mauvaise journée en quelque chose de vrai.', onChoose:()=>tryUnlockTrack(true)}]) },
+];
+let _eventCooldown = 0;
+
+function tryRandomEvent() {
+  if(_eventCooldown > 0) { _eventCooldown--; return; }
+  const eligible = RANDOM_EVENTS.filter(e => !G.flags['ev_'+e.id] && e.cond());
+  if(!eligible.length) return;
+  const roll = Math.random();
+  let cumul = 0;
+  for(const ev of eligible) {
+    cumul += ev.prob;
+    if(roll < cumul) {
+      G.flags['ev_'+ev.id] = true;
+      _eventCooldown = 2;
+      setTimeout(()=>ev.run(), 600);
+      return;
+    }
+  }
+}
+
+// ══ SPECIAL STORY EVENTS ══
+function checkSpecialEvents() {
+  const s = G.stats;
+  if(G.starac.step===1 && G.day>=10 && !G.flags.audition_triggered) {
+    G.flags.audition_triggered = true;
+    setTimeout(()=>showModal('Star Academy','La convocation arrive','Un email. Objet : <em>« Candidature Star Academy 2026 — Suite du processus »</em>. Le cœur de Soren s\'emballe. Ils ont retenu son dossier. L\'audition est dans trois jours.',
+      [{label:'🎤 Se préparer intensément',fx:{talent:5,fatigue:20},log:'<strong>Soren</strong> prépare deux titres à fond pour l\'audition.', onChoose:()=>{G.starac.step=2;addLog({day:G.day,text:'Convocation pour l\'audition de la <strong>Star Academy 2026</strong>.',tag:'starac'});updateStarac();checkQuests();}},
+       {label:'😌 Rester calme, faire confiance',fx:{charisme:3,humeur:5},log:'<strong>Soren</strong> respire. Il sait qu\'il est prêt.', onChoose:()=>{G.starac.step=2;addLog({day:G.day,text:'La convocation arrive. Soren respire. Il sait qu\'il est prêt.',tag:'starac'});updateStarac();checkQuests();}}]
+    ), 900);
+  }
+  if(G.starac.step===2 && G.day>=14 && !G.flags.audition_result) {
+    G.flags.audition_result = true;
+    const chances = Math.min(94, (s.talent+s.charisme)/2 + G.career.scenes*3 + s.rep*0.5);
+    const pass = Math.random()*100 < chances;
+    setTimeout(()=>{
+      if(pass) {
+        showModal('Star Academy','Il est sélectionné','Le jury a applaudi. Un des juges — celui du fond — a dit : <em>« On vous rappelle. »</em> Deux jours plus tard, le téléphone sonne.',
+          [{label:'🏠 Accepter et partir au château',fx:{noto:15,charisme:5,humeur:20,rep:10},log:'<strong>Soren</strong> est sélectionné pour la <strong>Star Academy 2026</strong>. Il fait sa valise.', onChoose:()=>{G.starac.step=3;G.starac.inAcademy=true;if(!G.relations.pierre.unlocked)unlockRel('pierre');document.getElementById('p-tagline').textContent='Candidat Star Academy 2026';document.getElementById('sb-role').textContent='Star Academy 2026';updateStarac();checkQuests();}}]
+        );
+      } else {
+        G.starac.step=0; G.flags.starac_failed=true;
+        addLog({day:G.day,text:'L\'audition n\'a pas suffi cette fois. <strong>Soren</strong> rentre à pied dans la nuit de Lille. Il recommencera.',tag:'starac'});
+        showToast('Audition','Refusé cette fois. Mais l\'histoire continue.');
+        setTimeout(()=>{ s.talent+=3;s.charisme+=2;s.inspi+=10;updateStats();addLog({day:G.day+1,text:'Le lendemain, Soren ouvre son carnet. Le refus a quelque chose d\'utile.',tag:'music'}); },1200);
+        updateStarac();
+      }
+    }, 900);
+  }
+}
+
+// ══ NEGLECT SYSTEM ══
+function updateNeglect() {
+  ['diego','clara','marielle','sara','lea'].forEach(k=>{
+    const r = G.relations[k];
+    if(!r || !r.unlocked) return;
+    r.neglect = (r.neglect||0) + 1;
+    if(r.neglect >= 14 && r.colere === 0) {
+      r.colere = 1;
+      addLog({day:G.day, text:`<strong>${r.name}</strong> n\'a pas de nouvelles de Soren depuis un moment. Quelque chose se refroidit.`, tag:'social'});
+      showToast(r.name, 'Cette relation se détériore par l\'absence.');
+    }
+    if(r.neglect >= 28 && r.colere === 1) {
+      r.colere = 2; r.amitie = Math.max(0, r.amitie-10);
+      addLog({day:G.day, text:`<strong>${r.name}</strong> est fâché·e. L\'absence de Soren a laissé une trace.`, tag:'social'});
+    }
+  });
+}
+
+function getRelMood(r) {
+  if(r.colere===2) return {txt:'Fâché·e',color:'var(--red2)',bg:'var(--red-dim)'};
+  if(r.colere===1) return {txt:'Distant·e',color:'#f0a070',bg:'rgba(240,160,112,.12)'};
+  if(r.amitie>80) return {txt:'Très proche',color:'var(--green2)',bg:'var(--green-dim)'};
+  if(r.amitie>55) return {txt:'Ami·e',color:'var(--blue2)',bg:'var(--blue-dim)'};
+  return {txt:'Neutre',color:'var(--text3)',bg:'rgba(90,87,80,.2)'};
+}
+
+// ══ TRACKS ══
+const TRACK_NAMES=[
+  ['Lumière froide','Un titre introspectif, presque murmure'],
+  ['Séville le soir','Inspiré de son père, de la distance'],
+  ['Clara','Pour sa sœur, sans qu\'il le lui dise jamais'],
+  ['La scène','Ce que ça fait d\'être vu pour la première fois'],
+  ['Vieux-Lille','Portrait d\'une ville qui ressemble à un choix'],
+  ['Diego (demo)','La chanson qu\'ils ont écrite à 2h du matin'],
+  ['Tout ce qui reste','Un texte sur la peur de ne pas suffire'],
+  ['Revenir','Pour sa mère. Il ne l\'a pas encore enregistrée.'],
+  ['Les yeux ouverts','Quand l\'amour arrive sans prévenir'],
+  ['Novembre','Le mois le plus long de l\'année'],
+];
+let _trackIdx=0;
+function tryUnlockTrack(sure=false) {
+  if((sure||Math.random()<.4) && _trackIdx<TRACK_NAMES.length) {
+    const [title,desc]=TRACK_NAMES[_trackIdx++];
+    const streams=Math.floor(Math.random()*1000)+80;
+    G.career.tracks.push({title,desc,streams,day:G.day});
+    G.career.streams+=streams; G.career.fans+=Math.floor(streams/25);
+    updateCareer(); checkQuests();
+    addLog({day:G.day,text:`Nouveau titre : <em>${title}</em>. ${desc}.`,tag:'music'});
+    showToast('Nouveau titre',title);
+  }
+}
+
+// ══ RELATIONS RENDER ══
+function unlockRel(key) {
+  const r=G.relations[key]; if(!r)return;
+  r.unlocked=true;
+  addLog({day:G.day,text:`Nouvelle rencontre : <strong>${r.name}</strong>. ${r.desc}`,tag:'social'});
+  showToast('Nouvelle relation',r.name+' est entré dans la vie de Soren.');
+  renderRelations();
+}
+
+const INTERACT = {
+  diego:{eye:'Ami · Diego',title:'Que faire avec Diego ?',txt:'Diego est disponible. Il a déjà sa guitare et deux bières.',choices:[
+    {l:'🎸 Bosser sur la démo',fx:{talent:3,fatigue:10,inspi:5},cb:(r)=>{r.amitie=Math.min(100,r.amitie+5);r.confiance=Math.min(100,r.confiance+3);r.neglect=0;r.colere=0;addLog({day:G.day,text:'<strong>Diego</strong> et Soren travaillent sur la démo. Ça avance vite ce soir.',tag:'music'});}},
+    {l:'🍺 Boire un verre, parler',fx:{charisme:2,fatigue:5,humeur:12},cb:(r)=>{r.amitie=Math.min(100,r.amitie+8);r.neglect=0;r.colere=0;addLog({day:G.day,text:'Une soirée avec <strong>Diego</strong>. Ils ont parlé de grandes choses en faisant semblant de parler de rien.',tag:'social'});}},
+  ]},
+  clara:{eye:'Famille · Clara',title:'Passer du temps avec Clara',txt:'Clara est libre. Elle propose le marché ou juste traîner.',choices:[
+    {l:'🥗 Aller au marché de Wazemmes',fx:{fatigue:-8,charisme:2,humeur:14},cb:(r)=>{r.amitie=Math.min(100,r.amitie+6);r.neglect=0;r.colere=0;addLog({day:G.day,text:'<strong>Clara</strong> et Soren au marché. Elle a acheté des fleurs. Lui, du fromage.',tag:'perso'});}},
+    {l:'🎵 Lui faire écouter la démo',fx:{charisme:3,humeur:10,inspi:6},cb:(r)=>{r.confiance=Math.min(100,r.confiance+8);r.neglect=0;r.colere=0;addLog({day:G.day,text:'Soren fait écouter la démo à <strong>Clara</strong>. Elle pleure. Elle dit qu\'elle ne pleure pas.',tag:'perso'});}},
+  ]},
+  marielle:{eye:'Famille · Marielle',title:'Appeler sa mère',txt:'Le téléphone sonne. Sa mère demande s\'il mange bien.',choices:[
+    {l:'📞 Appel sincère, parler de tout',fx:{fatigue:-10,humeur:16},cb:(r)=>{r.amitie=Math.min(100,r.amitie+5);r.neglect=0;r.colere=0;addLog({day:G.day,text:'<strong>Marielle</strong> insiste pour lui apporter du cassoulet. Soren accepte.',tag:'perso'});}},
+    {l:'💬 Lui parler de la Star Ac',fx:{charisme:1,humeur:8,rep:1},cb:(r)=>{r.confiance=Math.min(100,r.confiance+6);r.neglect=0;r.colere=0;addLog({day:G.day,text:'Il parle de la Star Ac à sa mère. Elle est silencieuse. Puis : <em>« Je serai là. »</em>',tag:'perso'});}},
+  ]},
+  lea:{eye:'Collègue · Léa',title:'Retrouver Léa',txt:'Léa propose de se retrouver au conservatoire. Elle a quelque chose à lui faire écouter.',choices:[
+    {l:'🎹 Jouer ensemble',fx:{talent:4,fatigue:10,inspi:8},cb:(r)=>{r.amitie=Math.min(100,r.amitie+10);r.neglect=0;r.colere=0;addLog({day:G.day,text:'<strong>Léa</strong> et Soren improvisent une heure. Elle joue différemment de ce qu\'il attendait.',tag:'music'});}},
+    {l:'☕ Café et échanges',fx:{charisme:2,humeur:8},cb:(r)=>{r.confiance=Math.min(100,r.confiance+8);r.neglect=0;r.colere=0;addLog({day:G.day,text:'<strong>Léa</strong> lui parle de son parcours. Elle aussi a tout quitté pour la musique.',tag:'social'});}},
+  ]},
+  maxime:{eye:'Rival · Maxime',title:'Croiser Maxime',txt:'Maxime est là. Il a l\'air confiant. Trop confiant.',choices:[
+    {l:'🤜 L\'ignorer, rester focus',fx:{talent:2,charisme:1,humeur:5},cb:(r)=>{addLog({day:G.day,text:'<strong>Maxime</strong> essaie de provoquer Soren. Soren chante. C\'est tout.',tag:'perso'});}},
+    {l:'💬 Lui parler, le jauger',fx:{charisme:3,noto:2,rep:2},cb:(r)=>{r.amitie=Math.min(100,r.amitie+5);addLog({day:G.day,text:'Soren parle à <strong>Maxime</strong>. Moins ennemi qu\'il ne le pensait. Juste différemment ambitieux.',tag:'social'});}},
+  ]},
+  sara:{eye:'Sara',title:'Sara l\'appelle',txt:'Elle lui envoie les photos. Elles sont belles. Elle demande si elle peut en publier une.',choices:[
+    {l:'📷 Accepter la publication',fx:{noto:6,charisme:2,rep:4},cb:(r)=>{r.amitie=Math.min(100,r.amitie+10);r.neglect=0;addLog({day:G.day,text:'<strong>Sara</strong> publie la photo. 200 likes. Quelqu\'un écrit : « C\'est qui ce gars ? »',tag:'social'});}},
+    {l:'🌹 L\'inviter à prendre un café',fx:{charisme:4,fatigue:5,humeur:12},cb:(r)=>{r.amitie=Math.min(100,r.amitie+15);r.confiance=Math.min(100,r.confiance+12);r.neglect=0;addLog({day:G.day,text:'Soren et <strong>Sara</strong> au café rue de Gand. Deux heures. Il oublie de regarder l\'heure.',tag:'social'});}},
+  ]},
+  pierre:{eye:'Star Ac 2023 · Pierre',title:'Pierre lui propose une heure',txt:'Pierre lui propose une masterclass privée avant les primes. Une chance rare.',choices:[
+    {l:'🎤 Masterclass technique',fx:{talent:8,fatigue:15},cb:(r)=>{r.confiance=Math.min(100,r.confiance+15);addLog({day:G.day,text:'<strong>Pierre</strong> pousse Soren pendant une heure. Il sait maintenant placer sa voix autrement.',tag:'music'});}},
+    {l:'💡 Parler carrière',fx:{charisme:5,noto:3,rep:5},cb:(r)=>{r.amitie=Math.min(100,r.amitie+12);addLog({day:G.day,text:'<strong>Pierre</strong> parle de ce que la Star Ac apporte. Et de ce qu\'elle prend.',tag:'perso'});}},
+  ]},
+};
+
+function interactWith(key) {
+  const r=G.relations[key]; const cfg=INTERACT[key]; if(!r||!cfg)return;
+  showModal(cfg.eye, cfg.title, cfg.txt, cfg.choices.map(ch=>({
+    label:ch.l,
+    effectsText:Object.entries(ch.fx).map(([k,v])=>`${k} ${v>0?'+':''}${v}`).join(' · '),
+    onChoose:()=>{ Object.entries(ch.fx).forEach(([k,v])=>{G.stats[k]=Math.max(0,Math.min(k==='argent'?9999:100,(G.stats[k]||0)+v));}); updateStats(); flashStats(ch.fx); ch.cb(r); renderRelations(); checkQuests(); }
+  })));
+}
+
+function renderRelations() {
+  const grid=document.getElementById('rel-grid');
+  grid.innerHTML='';
+  Object.entries(G.relations).forEach(([key,r])=>{
+    const div=document.createElement('div');
+    div.className='rel-card';
+    if(!r.unlocked){
+      div.style.cssText='border-style:dashed;opacity:.35;cursor:default;';
+      div.innerHTML=`<div class="rc-top"><div class="rc-av" style="background:rgba(90,87,80,.2);color:var(--text3);border:1px solid var(--border)">?</div><div><div class="rc-name" style="color:var(--text3)">Inconnu·e</div><span class="rc-badge" style="background:rgba(90,87,80,.2);color:var(--text3);border:1px solid var(--border)">À rencontrer</span></div></div><div class="es-text" style="padding:14px 0;text-align:center">Les rencontres viennent avec les jours.</div>`;
+      grid.appendChild(div); return;
+    }
+    const mood=getRelMood(r);
+    const mem = r.memories && r.memories.length ? `<div class="rc-memory">Dernier souvenir : ${r.memories[r.memories.length-1]}</div>` : '';
+    div.innerHTML=`<div class="rc-top"><div class="rc-av" style="background:${r.bg};color:${r.color};border:1px solid ${r.border}">${r.emoji}</div><div><div class="rc-name">${r.name}</div><span class="rc-badge" style="background:${r.bg};color:${r.color};border:1px solid ${r.border}">${r.label}</span></div></div>
+    <div class="rc-meters">
+      <div class="rc-m-row"><span class="rc-m-lbl">Amitié</span><div class="rc-m-bg"><div class="rc-m-fill" style="width:${r.amitie}%;background:${r.color}"></div></div><span class="rc-m-val">${r.amitie}</span></div>
+      <div class="rc-m-row"><span class="rc-m-lbl">Confiance</span><div class="rc-m-bg"><div class="rc-m-fill" style="width:${r.confiance}%;background:var(--gold)"></div></div><span class="rc-m-val">${r.confiance}</span></div>
+    </div>
+    <span class="rc-mood" style="background:${mood.bg};color:${mood.color}">${mood.txt}</span>
+    <div class="rc-desc">${r.desc}</div>${mem}
+    <button class="rc-btn" onclick="interactWith('${key}')">Interagir</button>`;
+    grid.appendChild(div);
+  });
+}
+
+// ══ STAR ACADEMY ══
+const SA_CAST=[
+  {s:'Saison 2023',n:'Pierre',r:'Masterclass chant',k:'pierre'},
+  {s:'Saison 2023',n:'Héléna',r:'Conseils scène',k:null},
+  {s:'Saison 2023',n:'Lenie',r:'Atelier composition',k:null},
+  {s:'Saison 2023',n:'Julien',r:'Masterclass interprétation',k:null},
+  {s:'Saison 2024',n:'Marine',r:'Présence spéciale',k:null},
+  {s:'Saison 2025',n:'Anouck',r:'Coaching vocal',k:null},
+  {s:'Saison 2025',n:'Jeanne',r:'Piano-voix',k:null},
+  {s:'Saison 2025',n:'Théo P.',r:'Performance',k:null},
+  {s:'Saison 2025',n:'Léo',r:'Conseils carrière',k:null},
+  {s:'Saison 2025',n:'Sarah',r:'Masterclass chant',k:null},
+];
+const SA_STATUS=['Avant les inscriptions…','Dossier envoyé — en attente','Convoqué pour l\'audition','Sélectionné — direction le château','Au château — les semaines passent','Le parcours continue…'];
+const SA_STEPS=['Inscription','Audition','Sélection','Château','Final'];
+
+function updateStarac() {
+  const steps=document.getElementById('sa-steps');
+  steps.innerHTML=SA_STEPS.map((s,i)=>{
+    let cl='arc-s'; if(i<G.starac.step)cl+=' done'; if(i===G.starac.step)cl+=' cur';
+    return `<div class="${cl}" title="${s}"></div>`;
+  }).join('');
+  document.getElementById('sa-status').textContent=SA_STATUS[Math.min(G.starac.step,SA_STATUS.length-1)];
+  document.getElementById('sa-cast').innerHTML=SA_CAST.map(c=>{
+    const u=c.k?(G.relations[c.k]?.unlocked):(G.starac.step>=3);
+    return `<div class="sa-card"><div class="sa-s">${c.s}</div><div class="sa-n">${c.n}</div><div class="sa-r">${c.r}</div><span class="${u?'s-dispo':'s-lock'}">${u?'Disponible':'Non débloqué'}</span></div>`;
+  }).join('');
+}
+
+// ══ CAREER ══
+function updateCareer() {
+  document.getElementById('c-scenes').textContent=G.career.scenes;
+  document.getElementById('c-streams').textContent=G.career.streams.toLocaleString('fr');
+  document.getElementById('c-fans').textContent=G.career.fans;
+  let lv='Local',ls='Artiste de quartier';
+  if(G.stats.noto>20){lv='Émergent';ls='Quelques centaines de fans';}
+  if(G.stats.noto>45){lv='Régional';ls='Connu sur la métropole lilloise';}
+  if(G.stats.noto>65){lv='National';ls='Les médias commencent à parler';}
+  if(G.stats.noto>85){lv='Star';ls='La France connaît son nom';}
+  document.getElementById('c-level').textContent=lv;
+  document.getElementById('c-lsub').textContent=ls;
+  document.getElementById('disco-badge').textContent=G.career.tracks.length+' titre'+(G.career.tracks.length!==1?'s':'');
+  const disco=document.getElementById('disco');
+  disco.innerHTML=G.career.tracks.length?G.career.tracks.map(t=>`<div class="d-item"><div><div class="d-title">${t.title}</div><div class="d-meta">${t.desc} · J·${t.day}</div></div><div class="d-streams">${t.streams.toLocaleString('fr')}</div></div>`).join(''):
+    '<div class="empty-state"><div class="es-icon">🎵</div><div class="es-text">Les premières notes attendent d\'être écrites.</div></div>';
+}
+
+// ══ NEXT DAY ══
+function nextDay() {
+  G.day++; G.actionDone=false;
+  updateDateDisplay(); renderActions(); updateAgenda();
+  updateNeglect();
+  // Passive
+  if(G.stats.fatigue>75 && Math.random()<.2){G.stats.fatigue=Math.max(0,G.stats.fatigue-20);addLog({day:G.day,text:'Le corps de Soren lâche. Une nuit de 12h. La ville peut attendre.',tag:'perso'});}
+  if(G.career.streams>0){G.stats.argent=Math.min(9999,G.stats.argent+Math.floor(G.career.streams/600));}
+  if(G.day%30===0){G.stats.argent=Math.max(0,G.stats.argent-420);addLog({day:G.day,text:'Loyer. 420€. La réalité reprend ses droits chaque mois.',tag:'perso'});}
+  if(G.stats.noto>30&&Math.random()<.4){G.career.fans+=Math.floor(Math.random()*4);updateCareer();}
+  // Inspiration decay
+  G.stats.inspi=Math.max(0,G.stats.inspi-2);
+  // Humeur drift
+  if(G.stats.fatigue>70) G.stats.humeur=Math.max(0,G.stats.humeur-3);
+  updateStats();
+  document.getElementById('mood-txt').textContent=getMood();
+  tryRandomEvent();
+  checkSpecialEvents(); checkQuests();
+}
+
+// ══ MOODS ══
+const MOODS=['« Il y a des jours où la ville ressemble à une promesse. »','« La fatigue a un goût particulier quand on sait pourquoi on se lève. »','« Diego a dit que la démo était bien. Il ne dit jamais ça. »','« Trois heures de piano. Les doigts savent des choses que la tête ignore encore. »','« Lille sous la pluie. La meilleure ville du monde pour écrire une chanson triste. »','« Est-ce que vouloir suffit ? Il va falloir que ça suffise. »','« Ce matin, une mélodie s\'est imposée au réveil. Il faut l\'attraper avant qu\'elle parte. »','« Les gens qui réussissent ont eu peur exactement comme lui. »','« Clara a dit qu\'il avait la voix de quelqu\'un qui a quelque chose à dire. »','« Chaque chanson est une lettre qu\'il n\'envoie pas. »','« Une notification. Un commentaire : "ta voix reste en tête". Il le relit trois fois. »','« Il y a des nuits où Séville lui manque. Pas la ville. L\'idée qu\'il aurait pu être quelqu\'un d\'autre. »'];
+function getMood() {
+  if(G.stats.fatigue>85) return '« Les doigts ne suivent plus. Il faut dormir avant tout le reste. »';
+  if(G.stats.argent<50) return '« Le frigo est presque vide. L\'inspiration, bizarrement, non. »';
+  if(G.stats.humeur<30) return '« Certains jours, tout semble déplacé. Lui le premier. »';
+  if(G.stats.inspi>80) return '« Il ne peut pas s\'arrêter d\'écrire. Tout devient chanson ce soir. »';
+  if(G.starac.inAcademy) return '« Le château est plus grand qu\'il ne le pensait. Les caméras aussi. »';
+  return MOODS[G.day%MOODS.length];
+}
+
+// ══ AGENDA ══
+function updateAgenda() {
+  const body=document.getElementById('agenda-body'); const items=[];
+  if(G.starac.step===0&&G.stats.talent>=50) items.push({t:'Ouvrir les inscriptions Star Ac',d:'Disponible maintenant',c:'var(--gold)',act:true});
+  if(G.starac.step===1) items.push({t:'Audition Star Academy 2026',d:`Bientôt — J·${Math.max(G.day+1,10)}`,c:'var(--gold2)',act:G.day>=9});
+  if(G.starac.step===3) items.push({t:'Primes au château',d:'Semaine à venir',c:'var(--gold)',act:true});
+  if(G.career.scenes===0) items.push({t:'Première scène ouverte',d:'Quand tu veux',c:'var(--purple2)'});
+  if(G.career.tracks.length===0) items.push({t:'Composer un premier titre',d:'À tout moment',c:'var(--blue2)'});
+  items.push({t:'Session avec Diego',d:`J·${G.day+2}`,c:'var(--gold)'});
+  body.innerHTML=items.slice(0,4).map(e=>`<div class="ag-ev ${e.act?'ag-active':''}"><div class="ag-dot" style="background:${e.c}"></div><div><div class="ag-title">${e.t}</div><div class="ag-date">${e.d}</div></div></div>`).join('');
+}
+
+// ══ UI HELPERS ══
+function updateStats() {
+  const s=G.stats;
+  const map={talent:100,charisme:100,noto:100,fatigue:100,argent:9999,humeur:100,rep:100,inspi:100};
+  Object.keys(map).forEach(k=>{
+    const v=Math.max(0,Math.min(map[k],s[k]||0));
+    const el=document.getElementById('s-'+k); const bar=document.getElementById('b-'+k);
+    if(el) el.textContent=k==='argent'?Math.round(v)+'€':Math.round(v);
+    if(bar) bar.style.width=(k==='argent'?Math.min(100,v/100*10):v)+'%';
+  });
+}
+function flashStats(changes) {
+  Object.entries(changes).forEach(([k,v])=>{
+    const el=document.getElementById('s-'+k); if(!el)return;
+    const neg=(k==='fatigue')?(v>0):(v<0);
+    el.style.color=neg?'var(--red2)':'var(--green2)';
+    setTimeout(()=>el.style.color='',900);
+  });
+}
+function addLog(entry) {
+  const body=document.getElementById('log-body');
+  const div=document.createElement('div'); div.className='log-e';
+  const tl={music:'Musique',social:'Social',perso:'Perso',starac:'Star Ac',event:'Événement'};
+  div.innerHTML=`<span class="log-day">J·${entry.day}</span><span class="log-txt">${entry.text}<span class="ltag ${entry.tag}">${tl[entry.tag]||entry.tag}</span></span>`;
+  body.insertBefore(div,body.firstChild);
+  G.logCount++;
+  document.getElementById('log-badge').textContent=G.logCount+' entrées';
+}
+function updateDateDisplay() {
+  const d=new Date(G.startDate); d.setDate(d.getDate()+G.day-1);
+  document.getElementById('day-disp').textContent='J·'+G.day;
+  document.getElementById('day-date').textContent=d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('act-day-badge').textContent='J·'+G.day;
+}
+function showPage(name,navEl) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(navEl) navEl.classList.add('active');
+  if(name==='relations') renderRelations();
+  if(name==='quetes') renderQuests();
+  if(name==='carriere') updateCareer();
+  if(name==='starac') updateStarac();
+}
+function showToast(title,body) {
+  document.getElementById('t-title').textContent=title;
+  document.getElementById('t-body').textContent=body;
+  const t=document.getElementById('toast'); t.classList.add('show');
+  clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),3600);
+}
+function showModal(eye,title,text,choices) {
+  document.getElementById('m-eye').textContent=eye;
+  document.getElementById('m-title').textContent=title;
+  document.getElementById('m-text').innerHTML=text;
+  const c=document.getElementById('m-choices'); c.innerHTML='';
+  choices.forEach(ch=>{
+    const btn=document.createElement('div'); btn.className='m-choice';
+    btn.innerHTML=`<div class="m-c-lbl">${ch.label}</div>${ch.effectsText?`<div class="m-c-fx">${ch.effectsText}</div>`:''}`;
+    btn.onclick=()=>{ ch.onChoose(); closeModal(); };
+    c.appendChild(btn);
+  });
+  document.getElementById('modal-ov').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-ov').classList.remove('show'); }
+function loadPhoto(event) {
+  const file=event.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const src=e.target.result;
+    document.getElementById('p-av').innerHTML=`<img src="${src}" alt="Soren">`;
+    document.getElementById('sb-av').innerHTML=`<img src="${src}" alt="S">`;
+    showToast('Photo ajoutée','Soren a maintenant un visage.');
+  };
+  reader.readAsDataURL(file);
+}
+function startGame() {
+  document.getElementById('intro').style.transition='opacity .8s ease';
+  document.getElementById('intro').style.opacity='0';
+  setTimeout(()=>{ document.getElementById('intro').style.display='none'; document.getElementById('app').style.display='block'; },800);
+  initQuests(); updateStats(); updateDateDisplay(); updateAgenda(); renderActions(); renderRelations(); updateStarac(); updateCareer(); renderQuests();
+}
+</script>
+</body>
+</html>
